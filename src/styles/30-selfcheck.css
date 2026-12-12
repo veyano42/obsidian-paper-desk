@@ -1,0 +1,53 @@
+/* 「Paper Desk 自检」结果框。逐行 ✓/✗，路径与 stderr 可能很长，允许折行。
+   只引 00-tokens.css 里的 --pd-* 令牌，不写魔法数、不写死颜色。 */
+
+.pd-selfcheck .pd-selfcheck-intro {
+  margin: 0 0 var(--pd-gap-lg);
+  color: var(--pd-text-muted);
+  font-size: var(--pd-fs-meta);
+}
+
+.pd-selfcheck .pd-selfcheck-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pd-gap);
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: var(--pd-pad-y) var(--pd-pad-x);
+  border: 1px solid var(--pd-border);
+  border-radius: var(--pd-r-card);
+  background: var(--pd-surface-alt);
+}
+
+.pd-selfcheck .pd-selfcheck-row {
+  color: var(--pd-text);
+  font-family: var(--font-monospace);
+  font-size: var(--pd-fs-meta);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.pd-selfcheck .pd-selfcheck-row.is-pending {
+  color: var(--pd-text-faint);
+}
+
+.pd-selfcheck .pd-selfcheck-row.is-ok {
+  color: var(--pd-success);
+}
+
+.pd-selfcheck .pd-selfcheck-row.is-fail {
+  color: var(--pd-error);
+}
+
+.pd-selfcheck .pd-selfcheck-row.is-skip {
+  color: var(--pd-text-muted);
+}
+
+.pd-selfcheck .pd-selfcheck-summary {
+  margin-top: var(--pd-gap-lg);
+  color: var(--pd-text-muted);
+  font-size: var(--pd-fs-meta);
+  line-height: 1.5;
+  word-break: break-all;
+}

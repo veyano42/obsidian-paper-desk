@@ -1,0 +1,9 @@
+{
+  "id": "paper-desk",
+  "name": "Paper Desk",
+  "version": "0.21.2",
+  "minAppVersion": "1.5.0",
+  "description": "管理要读的学术论文：桌面端导入 PDF、抽正文与图表、生成处理指令；手机端只读浏览论文库、打开笔记与 PDF。不调用任何模型。",
+  "author": "veyano42",
+  "isDesktopOnly": false
+}

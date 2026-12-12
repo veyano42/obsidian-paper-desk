@@ -1,0 +1,98 @@
+/* Paper Desk uses the Obsidian theme variables with local fallbacks. */
+body {
+  /* 尺寸 */
+  --pd-hit: var(--pg-hit, 28px);   /* 命中区：HIG 控件尺寸表，macOS 默认 28（0.14.x 取 32） */
+  --pd-gap: var(--size-4-2);
+  --pd-gap-lg: var(--size-4-4);
+  --pd-pad-x: var(--size-4-3);
+  --pd-pad-y: var(--size-4-2);
+  --pd-panel-max: 720px;       /* 问答面板内容宽度封顶 */
+  --pd-input-min-h: 60px;      /* 问答输入框最小高度 */
+
+  /* 管理界面（0.18.0「安静版」，用户 2026-09-27 定稿：侧栏 + 居中一列 + 衬线标题；调研见
+     docs/research/premium-minimal-design-2026-09-27.md，样稿 harness/mockups/h.html）。
+     文字三档灰、行靠留白与 8% 发丝线分层、静止态没有控件、主按钮墨色。间距走 4 的倍数。 */
+  --pd-col: 1000px;                /* 页面列宽上限（0.18.3：840 → 1000；只在 Obsidian「可读行宽」开着时生效，
+                                      关掉后列铺满视图，见 40-manager.css .pd-mgr-page） */
+  --pd-page-pt: 48px;              /* 页顶留白 */
+  --pd-page-px: 28px;              /* 列两侧留白 */
+  --pd-row-py: 14px;               /* 行的上下内距 */
+  --pd-row-px: 12px;               /* 行的左右内距（悬停底色比文字宽一圈） */
+  --pd-ctl: var(--pg-control-s, 28px);   /* 图标钮边长 */
+  --pd-btn-h: 30px;                /* 带字按钮高 */
+  --pd-r-ctl: var(--pg-radius-btn, 8px); /* 控件与行的圆角 */
+  --pd-r-row: var(--pg-radius-btn, 8px);
+  /* 三档灰：墨色 / 次级 / 三级 */
+  --pd-ink: var(--text-normal);
+  --pd-ink-2: var(--text-muted);
+  --pd-ink-3: var(--text-faint);
+  /* 分层只用发丝线与淡底：8% 线、4% 悬停、6% / 9% 填充（深色另给） */
+  --pd-line: color-mix(in srgb, var(--text-normal) 8%, transparent);
+  --pd-line-strong: color-mix(in srgb, var(--text-normal) 14%, transparent);
+  --pd-hover: color-mix(in srgb, var(--text-normal) 4%, transparent);
+  --pd-fill: color-mix(in srgb, var(--text-normal) 6%, transparent);
+  --pd-fill-2: color-mix(in srgb, var(--text-normal) 9%, transparent);
+  /* 主按钮：墨色底、纸色字（深色模式反过来），页面上不出现彩色填充 */
+  --pd-btn-bg: var(--text-normal);
+  --pd-btn-fg: var(--background-primary);
+  /* 衬线：论文标题与页标题用 New York（ui-serif），中文落到宋体 */
+  --pd-font-serif: ui-serif, -apple-system-ui-serif, "New York", Georgia, "Songti SC", "STSong", serif;
+  --pd-fs-hero: 28px;              /* 页标题（衬线） */
+  --pd-fs-row: 16px;               /* 行标题（衬线） */
+  --pd-fs-row-meta: 12.5px;        /* 行的一句元信息 */
+  --pd-fs-cap: 12px;               /* 产物词、日期、分组栏小节 */
+  --pd-fs-tab: 13px;               /* 分组栏项 */
+  --pd-selbar-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+
+  /* 圆角阶（设置页、自检页用） */
+  --pd-r-card: var(--pg-radius-tile, 12px);
+  --pd-r-bubble: var(--pg-radius-tile, 12px);
+
+  /* 字号：HIG 文字样式（桌面 macOS 内建样式、手机 iOS 默认档，由主题给两档） */
+  --pd-fs-body: var(--pg-type-body, 13px);
+  --pd-fs-meta: var(--pg-type-subhead, 11px);
+  --pd-fs-ctl: var(--pg-type-callout, 12px);   /* 小按钮、chip、搜索框（同主题 .pg-btn.is-small） */
+  --pd-fs-title: var(--pg-type-title3, 15px);
+
+  /* 触屏（0.12.0，HIG 最小触控目标 44pt）：手机 / 平板上的替代尺寸，
+     由 40-manager.css 的 `.pd-mgr.pd-phone` / `.pd-mgr.pd-tablet` 覆盖到上面的通用令牌。 */
+  --pd-hit-touch: var(--pg-hit, 44px);        /* 触控命中区（主题在 .is-mobile 上给 44） */
+  --pd-ctl-touch: var(--pg-control-s, 32px);  /* 触屏控件高度（搜索、chip、图标钮） */
+  /* 按下态（0.13.1）：比悬停 6% 深一档才看得见（深色下 6% 只有 1.18:1），整张卡与控件各一枚 */
+  --pd-row-press: var(--background-modifier-active-hover);
+  --pd-ctl-press: var(--background-modifier-active-hover);
+
+  /* 动效：主题四档时长与标准曲线（减少动态由主题令牌一处归零） */
+  --pd-t-fast: var(--pg-dur-1, 90ms);
+  --pd-t-med: var(--pg-dur-2, 180ms);
+  --pd-ease: var(--pg-ease, cubic-bezier(0.32, 0.72, 0, 1));
+
+  /* 语义色：全部取主题变量 */
+  --pd-accent: var(--interactive-accent);
+  --pd-on-accent: var(--text-on-accent);
+  --pd-text: var(--text-normal);
+  --pd-text-muted: var(--text-muted);
+  --pd-text-faint: var(--text-faint);
+  --pd-surface: var(--background-primary);
+  --pd-surface-alt: var(--background-secondary);
+  --pd-border: var(--background-modifier-border);
+  --pd-error: var(--text-error);
+  --pd-success: var(--text-success);
+
+  /* 问答面板的两种气泡 */
+  --pd-bubble-user: var(--background-modifier-hover);
+  --pd-bubble-assistant: var(--background-primary-alt);
+}
+
+/* 减少动态：--pd-t-* 引的是主题的 --pg-dur-*，主题在 prefers-reduced-motion 下把它们归零（0.15.0 起不再自己写一份）；
+   spinner 用的是字面 1.6s，另由 40-manager.css 的 animation: none 收掉。 */
+
+/* 深色：发丝线与淡底按白色算，比浅色各深一档才看得见 */
+body.theme-dark {
+  --pd-line: color-mix(in srgb, #fff 10%, transparent);
+  --pd-line-strong: color-mix(in srgb, #fff 16%, transparent);
+  --pd-hover: color-mix(in srgb, #fff 5%, transparent);
+  --pd-fill: color-mix(in srgb, #fff 8%, transparent);
+  --pd-fill-2: color-mix(in srgb, #fff 12%, transparent);
+  --pd-selbar-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+}

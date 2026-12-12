@@ -1,0 +1,38 @@
+/* 设置页与全局进度反馈。面板样式留给 20-panel.css（后续 agent 写）。 */
+
+.pd-settings .pd-settings-section {
+  margin: var(--pd-gap-lg) 0 var(--pd-gap);
+  font-size: var(--pd-fs-title);
+  color: var(--pd-text);
+}
+
+/* 设置页里的状态文本：路径可能很长，允许折行并保持等宽 */
+.pd-settings .pd-settings-status {
+  margin: calc(-1 * var(--pd-gap)) 0 var(--pd-gap-lg);
+  padding: var(--pd-pad-y) var(--pd-pad-x);
+  border: 1px solid var(--pd-border);
+  border-radius: var(--pd-r-card);
+  background: var(--pd-surface-alt);
+  color: var(--pd-text-muted);
+  font-family: var(--font-monospace);
+  font-size: var(--pd-fs-meta);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+/* 状态栏进度：主题可能把状态栏收成紧凑模式，所以只是双通道里的一路 */
+.status-bar-item.pd-status {
+  cursor: pointer;
+  color: var(--pd-text-muted);
+  font-size: var(--pd-fs-meta);
+}
+
+.status-bar-item.pd-status:hover {
+  color: var(--pd-text);
+}
+
+/* 常驻进度通知：点一下取消当前任务 */
+.notice.pd-progress-notice {
+  cursor: pointer;
+}

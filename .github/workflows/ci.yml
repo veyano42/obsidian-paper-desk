@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: 构建（src/ → main.js / styles.css）
+        run: npm run build
+      - name: 产物必须与源码同步
+        run: git diff --exit-code main.js styles.css
+      - name: 类型检查与发布前自检
+        run: npm run check
+      - name: 单测
+        run: npm test

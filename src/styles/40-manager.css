@@ -1,0 +1,1009 @@
+/* 论文管理界面
+   骨架（manager-view.ts buildDom）：
+     .pd-mgr                     根 = Obsidian 的 .view-content（类名一律 pd- 前缀，别叫 is-phone / is-mobile）
+       .pd-mgr-scroll            唯一的滚动容器（scrollTop 保存 / 恢复靠它）
+         .pd-mgr-page            居中一列，上限 --pd-col（0.18.3 起 1000；「可读行宽」关掉则铺满）
+           .pd-mgr-hero          页眉：标题（跟分组走）+ 一句统计 + 三枚图标钮 + 导入 PDF
+           .pd-mgr-tabs          分组标签行：全部 / 未分组 | 各分组 / +，当前项墨色加粗；也是拖放目标
+           .pd-mgr-tools         搜索行：桌面只在 .is-searching 时出现；只读（触屏）常驻，多一枚排序 chip
+           .pd-mgr-list          行：标题（衬线，最多两行）+ 一句灰字；右边产物词、日期、悬停才现的「…」
+           .pd-mgr-count         计数（筛选时 / 只读时）
+           .pd-mgr-tasks         任务：一行三级灰的字，没有框
+       .pd-mgr-selbar            选择模式（.is-selecting）的浮动动作条
+
+   三条硬规矩：分层只用发丝线与淡底（无斑马、无投影，浮层除外）；全页只有主按钮一处墨色底、
+   没有彩色填充（强调色只给焦点环）；静止态一行里没有控件。
+   「看起来不像按钮」的控件选择器写两级（.pd-mgr .pd-mgr-xxx）：核心与主题给 button 的底色 / 阴影是
+   带元素选择器的复合规则，单个类名压不过。方向性属性写逻辑属性。不用 backdrop-filter。 */
+
+/* ── 根：收掉 view-content 的默认内边距，自己控制留白与滚动 ───────────── */
+
+.workspace-leaf-content[data-type="paper-desk-manager"] > .view-content.pd-mgr,
+.pd-mgr {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* ── 页面：唯一的滚动容器 + 居中一列 ────────────────────────────────── */
+
+.pd-mgr-scroll {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--pd-surface);
+}
+
+.pd-mgr-page {
+  margin: 0 auto;
+  padding: var(--pd-page-pt) var(--pd-page-px) 64px;
+}
+
+/* 0.18.3：跟随 Obsidian 的「可读行宽」开关。核心把 is-readable-line-width 挂在各笔记视图自己的元素上、
+   不在 body，所以由 manager-view.ts 读配置后在根上挂 pd-readable；关掉时与笔记正文一样铺满视图 */
+.pd-mgr.pd-readable .pd-mgr-page {
+  max-width: var(--pd-col);
+}
+
+/* ── 页眉：衬线大标题 + 一句三级灰；右边灰图标钮与墨色主按钮 ─────────── */
+
+.pd-mgr-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.pd-mgr-hero-text {
+  min-width: 0;
+  flex: 1;
+}
+
+/* 标题：衬线 28/600（主题给 h1 的字号与外边距要压掉，写两级） */
+.pd-mgr .pd-mgr-h1 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--pd-ink);
+  font-family: var(--pd-font-serif);
+  font-size: var(--pd-fs-hero);
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pd-mgr-sub {
+  margin-top: 6px;
+  color: var(--pd-ink-3);
+  font-size: var(--pd-fs-body);
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-mgr-hero-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+/* 图标钮：透明、三级灰，悬停淡底 */
+.pd-mgr .pd-mgr-ib {
+  display: grid;
+  place-items: center;
+  width: var(--pd-ctl);
+  height: var(--pd-ctl);
+  padding: 0;
+  border: 0;
+  border-radius: var(--pd-r-ctl);
+  background: transparent;
+  box-shadow: none;
+  color: var(--pd-ink-3);
+  cursor: pointer;
+  transition: background-color var(--pd-t-fast) var(--pd-ease), color var(--pd-t-fast) var(--pd-ease);
+}
+
+.pd-mgr .pd-mgr-ib .svg-icon {
+  width: 16px;
+  height: 16px;
+}
+
+@media (hover: hover) {
+  .pd-mgr .pd-mgr-ib:hover {
+    background: var(--pd-hover);
+    color: var(--pd-ink);
+  }
+}
+
+.pd-mgr .pd-mgr-ib.is-on {
+  background: var(--pd-fill);
+  color: var(--pd-ink);
+}
+
+.pd-mgr .pd-mgr-ib:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+/* 带字按钮：墨色底纸色字（mod-cta）；次级是淡底墨字 */
+.pd-mgr .pd-mgr-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: var(--pd-btn-h);
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--pd-r-ctl);
+  background: var(--pd-fill);
+  box-shadow: none;
+  color: var(--pd-ink);
+  font-size: var(--pd-fs-body);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--pd-t-fast) var(--pd-ease), opacity var(--pd-t-fast) var(--pd-ease);
+}
+
+.pd-mgr .pd-mgr-btn .svg-icon,
+.pd-mgr-btn-icon .svg-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.pd-mgr-btn-icon {
+  display: flex;
+}
+
+.pd-mgr .pd-mgr-btn.mod-cta {
+  margin-inline-start: 6px;
+  background: var(--pd-btn-bg);
+  color: var(--pd-btn-fg);
+}
+
+@media (hover: hover) {
+  .pd-mgr .pd-mgr-btn:hover {
+    background: var(--pd-fill-2);
+  }
+
+  .pd-mgr .pd-mgr-btn.mod-cta:hover {
+    background: var(--pd-btn-bg);
+    opacity: 0.88;
+  }
+}
+
+.pd-mgr .pd-mgr-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+/* ── 分组标签行：黑字对灰字，没有计数没有底色；一条发丝线收底 ───────────── */
+
+.pd-mgr-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  margin: -4px 0 8px;
+  padding-bottom: 12px;
+  border-bottom: 0.5px solid var(--pd-line);
+}
+
+.pd-mgr .pd-mgr-tab {
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pd-ink-3);
+  font-size: var(--pd-fs-tab);
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--pd-t-fast) var(--pd-ease);
+}
+
+@media (hover: hover) {
+  .pd-mgr .pd-mgr-tab:hover {
+    color: var(--pd-ink);
+  }
+}
+
+.pd-mgr .pd-mgr-tab.is-active {
+  color: var(--pd-ink);
+  font-weight: 600;
+}
+
+.pd-mgr .pd-mgr-tab:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+/* 拖着论文经过：淡底 + 一圈墨色 14% 的线（底色比字宽一圈靠负外边距）；正在拖行时所有可放的标签微微描边 */
+.pd-mgr .pd-mgr-tab.is-drop {
+  margin: 0 -8px;
+  padding: 0 8px;
+  background: var(--pd-fill-2);
+  box-shadow: inset 0 0 0 1px var(--pd-line-strong);
+  color: var(--pd-ink);
+}
+
+.pd-mgr.is-dragging-row .pd-mgr-tab:not(.is-active):not(.is-drop) {
+  color: var(--pd-ink-2);
+}
+
+.pd-mgr-tab-sep {
+  width: 1px;
+  height: 14px;
+  margin: 0 -8px;
+  background: var(--pd-line-strong);
+}
+
+.pd-mgr .pd-mgr-tab-add {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-inline-start: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pd-ink-3);
+  cursor: pointer;
+}
+
+.pd-mgr .pd-mgr-tab-add .svg-icon {
+  width: 13px;
+  height: 13px;
+}
+
+@media (hover: hover) {
+  .pd-mgr .pd-mgr-tab-add:hover {
+    background: var(--pd-hover);
+    color: var(--pd-ink);
+  }
+}
+
+/* 收进「更多」的分组标签（0.21.0，fitTabs 决定）：平时不画；拖行归组时全部放出来，允许换行 */
+.pd-mgr .pd-mgr-tab.is-overflow {
+  display: none;
+}
+
+.pd-mgr.is-dragging-row .pd-mgr-tab.is-overflow {
+  display: inline-block;
+}
+
+.pd-mgr.is-dragging-row .pd-mgr-tab-more {
+  display: none;
+}
+
+.pd-mgr .pd-mgr-tab-more {
+  color: var(--pd-ink-3);
+}
+
+/* ── 系列分节（0.21.0）：节标题一行小字 + 篇数 + 折叠箭头；节与节靠留白，没有框 ── */
+
+.pd-mgr-sec + .pd-mgr-sec {
+  margin-top: 24px;
+}
+
+.pd-mgr .pd-mgr-sech {
+  display: flex;
+  justify-content: flex-start;   /* 核心给 button 的居中要压掉 */
+  align-items: center;
+  gap: 6px;
+  width: calc(100% + var(--pd-row-px) * 2);
+  height: 28px;
+  margin: 0 calc(var(--pd-row-px) * -1) 2px;
+  padding: 0 var(--pd-row-px);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pd-ink-2);
+  font-size: var(--pd-fs-row-meta);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--pd-t-fast) var(--pd-ease), color var(--pd-t-fast) var(--pd-ease);
+}
+
+@media (hover: hover) {
+  .pd-mgr .pd-mgr-sech:hover {
+    background: var(--pd-hover);
+    color: var(--pd-ink);
+  }
+}
+
+.pd-mgr .pd-mgr-sech:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+.pd-mgr-sech-chev {
+  display: flex;
+  color: var(--pd-ink-3);
+  transition: transform var(--pd-t-fast) var(--pd-ease);
+}
+
+.pd-mgr-sech-chev .svg-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.pd-mgr-sec.is-closed .pd-mgr-sech-chev {
+  transform: rotate(-90deg);
+}
+
+.pd-mgr-sech-count {
+  color: var(--pd-ink-3);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-mgr-sec-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pd-mgr .pd-mgr-sech.is-pressed {
+  background: var(--pd-ctl-press);
+  color: var(--pd-ink);
+}
+
+/* ── 搜索行：桌面按需唤出（.is-searching），只读常驻 ───────────────────── */
+
+.pd-mgr-tools {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin: -12px 0 16px;
+}
+
+.pd-mgr.is-searching .pd-mgr-tools,
+.pd-mgr.is-readonly .pd-mgr-tools {
+  display: flex;
+}
+
+.pd-mgr.is-readonly .pd-mgr-tools {
+  margin-top: 0;
+}
+
+.pd-mgr-search {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: var(--pd-btn-h);
+  padding: 0 10px;
+  border-radius: var(--pd-r-ctl);
+  background: var(--pd-fill);
+  color: var(--pd-ink-3);
+  transition: box-shadow var(--pd-t-fast) var(--pd-ease);
+}
+
+.pd-mgr-search:focus-within {
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+.pd-mgr-search-icon {
+  display: flex;
+  flex: none;
+}
+
+.pd-mgr-search-icon .svg-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* 核心给 input 的边框 / 底色 / 内环要压掉：选择器落到 (0,3,1) 与它悬停那条持平，排在后面赢 */
+.pd-mgr .pd-mgr-search input.pd-mgr-search-input,
+.pd-mgr .pd-mgr-search input.pd-mgr-search-input:not(:disabled):hover,
+.pd-mgr .pd-mgr-search input.pd-mgr-search-input:focus,
+.pd-mgr .pd-mgr-search input.pd-mgr-search-input:focus-visible {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  color: var(--pd-ink);
+  font-size: var(--pd-fs-body);
+}
+
+.pd-mgr .pd-mgr-search input.pd-mgr-search-input::placeholder {
+  color: var(--pd-ink-3);
+}
+
+.pd-mgr .pd-mgr-search-clear {
+  display: none;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pd-ink-3);
+  cursor: pointer;
+}
+
+.pd-mgr-search.has-value .pd-mgr-search-clear {
+  display: grid;
+}
+
+.pd-mgr .pd-mgr-search-clear .svg-icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* 只读工具条里的 chip（分组 / 排序）：淡底、次级灰 */
+.pd-mgr .pd-mgr-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  height: var(--pd-btn-h);
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--pd-r-ctl);
+  background: var(--pd-fill);
+  box-shadow: none;
+  color: var(--pd-ink-2);
+  font-size: var(--pd-fs-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pd-mgr .pd-mgr-chip .svg-icon {
+  width: 13px;
+  height: 13px;
+}
+
+.pd-mgr-chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+.pd-mgr-chip-dir {
+  display: flex;
+  color: var(--pd-ink-3);
+}
+
+.pd-mgr:not(.is-readonly) .pd-mgr-chip {
+  display: none; /* 桌面：排序走图标钮 */
+}
+
+/* ── 行：标题（衬线）+ 一句灰字；留白与发丝线分层，悬停圆角淡底 ─────────── */
+
+.pd-mgr-list {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pd-mgr-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 40px 22px;
+  align-items: center;
+  gap: 16px;
+  margin: 0 calc(var(--pd-row-px) * -1);
+  padding: var(--pd-row-py) var(--pd-row-px);
+  border-radius: var(--pd-r-row);
+  transition: background-color var(--pd-t-fast) var(--pd-ease);
+}
+
+.pd-mgr-row + .pd-mgr-row::before {
+  content: "";
+  position: absolute;
+  inset-inline: var(--pd-row-px);
+  top: -0.25px;
+  height: 0.5px;
+  background: var(--pd-line);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .pd-mgr-row:hover {
+    background: var(--pd-hover);
+  }
+
+  .pd-mgr-row:hover::before,
+  .pd-mgr-row:hover + .pd-mgr-row::before {
+    opacity: 0;
+  }
+}
+
+.pd-mgr-row.is-dragging {
+  opacity: 0.5;
+}
+
+.pd-mgr-row-main {
+  min-width: 0;
+  cursor: pointer;
+}
+
+.pd-mgr-row-main:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+.pd-mgr-row-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--pd-ink);
+  font-family: var(--pd-font-serif);
+  font-size: var(--pd-fs-row);
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.pd-mgr-row-full-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+  color: var(--pd-ink-2);
+  font-size: var(--pd-fs-row-meta);
+  line-height: 1.4;
+}
+
+.pd-mgr-row-meta {
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--pd-ink-2);
+  font-size: var(--pd-fs-row-meta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pd-mgr-row-sep {
+  margin: 0 5px;
+  color: var(--pd-ink-3);
+}
+
+/* 产物：有才写字，没有不占位；日期等宽数字右对齐 */
+.pd-mgr-row-arts {
+  color: var(--pd-ink-3);
+  font-size: var(--pd-fs-cap);
+  white-space: nowrap;
+}
+
+.pd-mgr-row-arts .pd-mgr-row-sep {
+  margin: 0 4px;
+}
+
+.pd-mgr-row-date {
+  color: var(--pd-ink-3);
+  font-size: var(--pd-fs-cap);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* 行尾「…」：静止不可见，悬停 / 键盘聚焦才出现 */
+.pd-mgr .pd-mgr-more {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pd-ink-3);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--pd-t-fast) var(--pd-ease), background-color var(--pd-t-fast) var(--pd-ease);
+}
+
+.pd-mgr .pd-mgr-more .svg-icon {
+  width: 14px;
+  height: 14px;
+}
+
+@media (hover: hover) {
+  .pd-mgr-row:hover .pd-mgr-more {
+    opacity: 1;
+  }
+
+  .pd-mgr .pd-mgr-more:hover {
+    background: var(--pd-fill-2);
+    color: var(--pd-ink);
+  }
+}
+
+.pd-mgr-row:focus-within .pd-mgr-more,
+.pd-mgr .pd-mgr-more:focus-visible {
+  opacity: 1;
+}
+
+.pd-mgr .pd-mgr-more:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+}
+
+/* ── 选择模式（.is-selecting，桌面）：行首出现勾选圈，点行是勾选不是打开；底部浮一条动作条 ── */
+
+.pd-mgr.is-selecting .pd-mgr-row {
+  grid-template-columns: 18px minmax(0, 1fr) auto 40px 22px;
+}
+
+.pd-mgr-check {
+  display: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px var(--pd-line-strong);
+  color: var(--pd-btn-fg);
+  transition: background-color var(--pd-t-fast) var(--pd-ease), box-shadow var(--pd-t-fast) var(--pd-ease);
+}
+
+.pd-mgr.is-selecting .pd-mgr-check {
+  display: grid;
+}
+
+.pd-mgr-check .svg-icon {
+  width: 11px;
+  height: 11px;
+  stroke-width: 3;
+}
+
+.pd-mgr-row.is-selected .pd-mgr-check {
+  background: var(--pd-btn-bg);
+  box-shadow: none;
+}
+
+.pd-mgr-row.is-selected {
+  background: var(--pd-fill);
+}
+
+.pd-mgr-row.is-selected::before,
+.pd-mgr-row.is-selected + .pd-mgr-row::before {
+  opacity: 0;
+}
+
+.pd-mgr-selbar {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  z-index: 5;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 8px 0 16px;
+  border-radius: 999px;
+  background: var(--pd-surface);
+  box-shadow: 0 0 0 0.5px var(--pd-line-strong), var(--pd-selbar-shadow);
+  font-size: var(--pd-fs-body);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.pd-mgr.is-selecting .pd-mgr-selbar {
+  display: flex;
+}
+
+/* 动作条挂在滚动容器里定位：根元素本身 position 由核心定，这里让它成为定位祖先 */
+.pd-mgr {
+  position: relative;
+}
+
+.pd-mgr-selbar-count {
+  margin-inline-end: 4px;
+  color: var(--pd-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-mgr .pd-mgr-selbar .pd-mgr-btn {
+  border-radius: 999px;
+}
+
+.pd-mgr .pd-mgr-selbar .pd-mgr-btn.mod-cta {
+  margin-inline-start: 0;
+}
+
+.pd-mgr .pd-mgr-selbar .pd-mgr-btn:disabled {
+  color: var(--pd-ink-3);
+  cursor: default;
+}
+
+/* ── 空状态：小图标、一行标题、一段说明、一个动作 ────────────────────── */
+
+.pd-mgr-empty {
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 56px 0;
+  text-align: center;
+}
+
+.pd-mgr-empty-icon {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+  color: var(--pd-ink-3);
+}
+
+.pd-mgr-empty-icon .svg-icon {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.5;
+}
+
+.pd-mgr-empty.is-loading .pd-mgr-empty-icon .svg-icon {
+  animation: pd-mgr-spin 1.6s linear infinite;
+}
+
+.pd-mgr-empty-title {
+  margin-bottom: 4px;
+  color: var(--pd-ink);
+  font-size: var(--pd-fs-title);
+  font-weight: 600;
+}
+
+.pd-mgr-empty-body {
+  color: var(--pd-ink-2);
+  font-size: var(--pd-fs-body);
+  line-height: 1.6;
+}
+
+.pd-mgr-empty-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.pd-mgr .pd-mgr-empty-actions .pd-mgr-btn.mod-cta {
+  margin-inline-start: 0;
+}
+
+/* ── 计数与任务：三级灰的字，没有框 ────────────────────────────────── */
+
+.pd-mgr-count {
+  margin-top: 20px;
+  color: var(--pd-ink-3);
+  font-size: var(--pd-fs-cap);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.pd-mgr-count:empty {
+  display: none;
+}
+
+.pd-mgr-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 28px;
+}
+
+.pd-mgr-task {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+  color: var(--pd-ink-3);
+  font-size: var(--pd-fs-row-meta);
+}
+
+.pd-mgr-task-dot {
+  display: flex;
+  flex: none;
+}
+
+.pd-mgr-task-dot .svg-icon {
+  width: 12px;
+  height: 12px;
+}
+
+.pd-mgr-task.is-running .pd-mgr-task-dot .svg-icon {
+  animation: pd-mgr-spin 1.6s linear infinite;
+}
+
+.pd-mgr-task-title {
+  flex: none;
+  max-width: 240px;
+  overflow: hidden;
+  color: var(--pd-ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pd-mgr-task-body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pd-mgr-task-step {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pd-mgr-task-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-mgr .pd-mgr-task-cancel {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pd-ink-3);
+  cursor: pointer;
+}
+
+.pd-mgr .pd-mgr-task-cancel .svg-icon {
+  width: 10px;
+  height: 10px;
+}
+
+@media (hover: hover) {
+  .pd-mgr .pd-mgr-task-cancel:hover {
+    background: var(--pd-fill);
+    color: var(--pd-error);
+  }
+}
+
+@keyframes pd-mgr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── 只读模式（0.11.0，手机端）：没有页眉，工具条常驻；选择、任务不画 ───── */
+
+.pd-mgr.is-readonly .pd-mgr-page {
+  padding-top: 12px;
+}
+
+.pd-mgr.is-readonly .pd-mgr-tasks,
+.pd-mgr.is-readonly .pd-mgr-selbar {
+  display: none;
+}
+
+/* ── 触屏（0.12.0）：形制同桌面，只改尺寸与字号 ──────────────────────── */
+
+/* 触控尺寸：控件 32 / 命中 44，字号走 iOS 默认档（body 17、meta 15） */
+.pd-mgr.pd-phone,
+.pd-mgr.pd-tablet {
+  --pd-btn-h: var(--pd-ctl-touch);
+  --pd-ctl: var(--pd-ctl-touch);
+  --pd-fs-row: 17px;
+  --pd-fs-row-meta: 14px;
+  --pd-fs-cap: 13px;
+  --pd-fs-tab: 15px;
+  --pd-row-py: 12px;
+}
+
+.pd-mgr.pd-phone .pd-mgr-page {
+  padding-inline: 16px;
+}
+
+/* 触屏：节标题命中区 44 */
+.pd-mgr.pd-phone .pd-mgr-sech,
+.pd-mgr.pd-tablet .pd-mgr-sech {
+  height: var(--pd-hit-touch);
+}
+
+/* 触屏上「…」常显、命中区 44，居中钉在 22px 的槽上 */
+.pd-mgr.is-readonly .pd-mgr-more {
+  width: var(--pd-hit-touch);
+  height: var(--pd-hit-touch);
+  margin: calc((var(--pd-hit-touch) - 22px) / -2);
+  opacity: 1;
+}
+
+/* 手机：右侧放不下产物词与日期，两格收起 */
+.pd-mgr.pd-phone .pd-mgr-row {
+  grid-template-columns: minmax(0, 1fr) 22px;
+}
+
+.pd-mgr.pd-phone .pd-mgr-row-arts,
+.pd-mgr.pd-phone .pd-mgr-row-date {
+  display: none;
+}
+
+/* 悬浮导航下底栏是 fixed 的，核心用 --view-bottom-spacing（安全区 + 底栏高 − 键盘高）留位 */
+.pd-mgr.pd-phone .pd-mgr-scroll {
+  padding-bottom: var(--view-bottom-spacing, 0px);
+}
+
+/* 按下态由 manager-view.ts 的 touchstart/touchend 切 `is-pressed`（iOS 上 :active 不可靠、:hover 会粘） */
+.pd-mgr .pd-mgr-row.is-pressed {
+  background: var(--pd-row-press);
+}
+
+.pd-mgr .pd-mgr-chip.is-pressed,
+.pd-mgr .pd-mgr-more.is-pressed,
+.pd-mgr .pd-mgr-btn.is-pressed,
+.pd-mgr .pd-mgr-ib.is-pressed,
+.pd-mgr .pd-mgr-tab.is-pressed,
+.pd-mgr .pd-mgr-tab-add.is-pressed,
+.pd-mgr .pd-mgr-search-clear.is-pressed {
+  background: var(--pd-ctl-press);
+  color: var(--pd-ink);
+}
+
+/* ── 减少动态：spinner 停转（时长令牌由主题归零） ──────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .pd-mgr-task.is-running .pd-mgr-task-dot .svg-icon,
+  .pd-mgr-empty.is-loading .pd-mgr-empty-icon .svg-icon {
+    animation: none;
+  }
+}
+
+/* ── 分组对话框（起名 / 改名 / 删除确认）────────────────────────────── */
+
+.pd-group-modal h3 {
+  margin: 0 0 12px;
+  font-size: var(--pd-fs-title);
+  font-weight: 600;
+}
+
+.pd-group-modal-body {
+  margin: 0 0 12px;
+  color: var(--pd-text-muted);
+  line-height: 1.6;
+}
+
+.pd-group-modal-error {
+  margin-bottom: 8px;
+  color: var(--pd-error);
+  font-size: var(--pd-fs-meta);
+}
+
+/* 任务选择框 */
+.pd-tasks-modal h3 {
+  margin: 0 0 8px;
+  font-size: var(--pd-fs-title);
+  font-weight: 600;
+}
+
+.pd-tasks-modal-hint {
+  margin: 0 0 12px;
+  color: var(--pd-text-muted);
+  font-size: var(--pd-fs-meta);
+  line-height: 1.5;
+}

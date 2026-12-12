@@ -1,0 +1,26 @@
+{
+  "name": "paper-desk",
+  "version": "0.21.2",
+  "private": true,
+  "description": "Manage academic PDFs, extract text and figures, and create reading notes in Obsidian.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "tsc --noEmit && node scripts/check.mjs",
+    "test": "node --test \"tests/*.test.ts\"",
+    "verify": "npm run build && npm run check && npm test",
+    "deploy": "npm run build && node scripts/deploy.mjs"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^0.1.80",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "obsidian": "^1.8.7",
+    "pdfjs-dist": "5.3.31",
+    "typescript": "^5.9.0"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true
+  },
+  "license": "MIT"
+}
